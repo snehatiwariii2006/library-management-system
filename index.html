@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Library Management System</title>
+<style>
+:root{--bg:#eef1f6;--card:#fff;--line:#dde3ee;--ink:#14213d;--mute:#6b7488;--pri:#1f3a68;--bad:#c0392b;--ok:#1d7a46}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1624;--card:#18223a;--line:#2a3856;--ink:#e8edf7;--mute:#9aa6c0;--pri:#7fa3ee;--bad:#ff8a80;--ok:#6fd49a}nav button.on{color:#0f1624}}
+*{box-sizing:border-box;margin:0}
+body{font:15px Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+h1,h2{font-family:Georgia,serif}
+.hide{display:none!important}
+header{background:var(--pri);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:18px}
+nav{display:flex;gap:6px;padding:12px 20px;overflow-x:auto}
+nav button{background:none;border:0;padding:7px 14px;border-radius:20px;color:var(--mute);cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--pri);color:#fff}
+main{max-width:860px;margin:0 auto;padding:0 20px 30px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:18px}
+.panel h2{font-size:18px;margin-bottom:12px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:12px;color:var(--mute);text-align:left;padding:8px;font-weight:500}
+td{padding:9px 8px;border-top:1px solid var(--line)}
+.tag{padding:2px 9px;border-radius:12px;font-size:12px;border:1px solid var(--line)}
+.tag.ok{color:var(--ok)}.tag.out,.tag.late{color:var(--bad)}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;opacity:0;transition:opacity .2s;max-width:90%;text-align:center}
+#toast.show{opacity:1}
+#login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px;width:100%;max-width:380px}
+.box h1{font-size:28px;margin-bottom:4px}
+.mute{color:var(--mute);font-size:13px}
+label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+.btn{background:var(--pri);color:#fff;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;font-weight:600}
+.btn.ghost{background:transparent;color:var(--pri);border:1px solid var(--line)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn.del{background:transparent;color:var(--bad);border:1px solid var(--line)}
+.full{width:100%;margin-top:18px}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.stat b{display:block;font:700 30px Georgia,serif}.stat.warn b{color:var(--bad)}
+</style>
+</head>
+<body>
+<section id="login">
+ <div class="box">
+  <h1>Library Management</h1>
+  <p class="mute">Sign in as librarian to manage books, members and issues.</p>
+  <label for="u">Username</label><input id="u" autocomplete="username" value="admin">
+  <label for="p">Password</label><input id="p" type="password" autocomplete="current-password" placeholder="admin123">
+  <div class="err" id="lerr"></div>
+  <button class="btn full" id="lbtn">Sign in</button>
+  <p class="mute" style="margin-top:14px">Demo login: admin / admin123</p>
+ </div>
+</section>
+<div id="app" class="hide">
+ <header><h1>Library Management System</h1><button class="btn ghost sm" id="out">Sign out</button></header>
+ <nav id="nav">
+  <button class="on" data-t="dash">Dashboard</button><button data-t="books">Books</button>
+  <button data-t="members">Members</button><button data-t="issue">Issue &amp; return</button>
+ </nav>
+ <main>
+  <div id="dash"><div class="stats" id="stats"></div><div class="panel"><h2>Overdue books</h2><div class="scroll" id="overdue"></div></div></div>
+  <div id="books" class="hide">
+   <div class="panel"><h2>Add a book</h2><div class="row">
+    <div><label for="bt">Title</label><input id="bt"></div><div><label for="ba">Author</label><input id="ba"></div>
+    <div><label for="bc">Category</label><input id="bc" placeholder="e.g. Programming"></div>
+    <div><label for="bq">Copies</label><input id="bq" type="number" min="1" value="1"></div>
+    <button class="btn" id="addBook">Add book</button>
+   </div></div>
+   <div class="panel"><h2>All books</h2><input id="bs" placeholder="Search by title, author or category" style="margin-bottom:12px"><div class="scroll" id="bl"></div></div>
+  </div>
+  <div id="members" class="hide">
+   <div class="panel"><h2>Register a member</h2><div class="row">
+    <div><label for="mn">Full name</label><input id="mn"></div><div><label for="me">Email</label><input id="me" type="email"></div>
+    <div><label for="mc">Course</label><input id="mc" placeholder="e.g. BCA 3rd year"></div><button class="btn" id="addMem">Add member</button>
+   </div></div>
+   <div class="panel"><h2>All members</h2><div class="scroll" id="ml"></div></div>
+  </div>
+  <div id="issue" class="hide">
+   <div class="panel"><h2>Issue a book</h2><div class="row">
+    <div><label for="ib">Book</label><select id="ib"></select></div><div><label for="im">Member</label><select id="im"></select></div>
+    <div><label for="id">Days allowed</label><input id="id" type="number" min="1" value="14"></div>
+    <button class="btn" id="doIssue">Issue book</button>
+   </div><p class="mute">Fine: ₹2 per day after the due date.</p></div>
+   <div class="panel"><h2>Currently issued</h2><div class="scroll" id="il"></div></div>
+  </div>
+ </main>
+</div>
+<div id="toast"></div>
+<script>
+const KEY="lms_data_v1", FINE=2, DAY=86400000;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function seed(){const now=Date.now();return{
+ books:[{id:1,title:"Let Us C",author:"Yashavant Kanetkar",category:"Programming",copies:3},{id:2,title:"Database System Concepts",author:"Silberschatz",category:"Database",copies:2},{id:3,title:"Computer Networks",author:"Andrew Tanenbaum",category:"Networking",copies:2},{id:4,title:"Web Technologies",author:"Uttam Roy",category:"Web",copies:1}],
+ members:[{id:1,name:"Riya Sharma",email:"riya@example.com",course:"BCA 3rd year"},{id:2,name:"Aman Verma",email:"aman@example.com",course:"BCA 2nd year"}],
+ issues:[{id:1,bookId:1,memberId:2,issued:now-20*DAY,due:now-6*DAY,returned:null,fine:0}],next:{book:5,member:3,issue:2}}}
+let db;
+function load(){try{db=JSON.parse(localStorage.getItem(KEY))}catch(e){db=null}if(!db||!db.books)db=seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2200)}
+const openIssues=()=>db.issues.filter(i=>!i.returned);
+const issuedCount=bookId=>openIssues().filter(i=>i.bookId===bookId).length;
+const available=b=>b.copies-issuedCount(b.id);
+const fmt=ts=>new Date(ts).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"});
+const fineFor=i=>{const late=Math.floor((Date.now()-i.due)/DAY);return late>0?late*FINE:0};
+const bookOf=id=>db.books.find(b=>b.id===id), memOf=id=>db.members.find(m=>m.id===id);
+function table(heads,rows,empty){if(!rows.length)return '<p class="mute">'+empty+'</p>';return '<table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join("")+'</tr></thead><tbody>'+rows.join("")+'</tbody></table>'}
+function renderDash(){const total=db.books.reduce((s,b)=>s+b.copies,0),out=openIssues(),late=out.filter(i=>i.due<Date.now());
+ $("stats").innerHTML='<div class="stat"><b>'+total+'</b>Total copies</div><div class="stat"><b>'+(total-out.length)+'</b>Available</div><div class="stat"><b>'+out.length+'</b>Issued</div><div class="stat"><b>'+db.members.length+'</b>Members</div><div class="stat warn"><b>'+late.length+'</b>Overdue</div>';
+ $("overdue").innerHTML=table(["Book","Member","Due date","Fine"],late.map(i=>'<tr><td>'+esc(bookOf(i.bookId)?.title||"Deleted book")+'</td><td>'+esc(memOf(i.memberId)?.name||"Removed member")+'</td><td>'+fmt(i.due)+'</td><td>₹'+fineFor(i)+'</td></tr>'),"No overdue books right now.")}
+function renderBooks(){const q=$("bs").value.trim().toLowerCase(),list=db.books.filter(b=>(b.title+" "+b.author+" "+b.category).toLowerCase().includes(q));
+ $("bl").innerHTML=table(["Title","Author","Category","Available",""],list.map(b=>{const a=available(b);return '<tr><td>'+esc(b.title)+'</td><td>'+esc(b.author)+'</td><td>'+esc(b.category)+'</td><td><span class="tag '+(a>0?"ok":"out")+'">'+a+' of '+b.copies+'</span></td><td><button class="btn del sm" data-delbook="'+b.id+'">Delete</button></td></tr>'}),"No books match your search.")}
+const heldBy=id=>openIssues().filter(i=>i.memberId===id).length;
+function renderMembers(){$("ml").innerHTML=table(["Name","Email","Course","Books held",""],db.members.map(m=>'<tr><td>'+esc(m.name)+'</td><td>'+esc(m.email)+'</td><td>'+esc(m.course)+'</td><td>'+heldBy(m.id)+'</td><td><button class="btn del sm" data-delmem="'+m.id+'">Remove</button></td></tr>'),"No members registered yet.")}
+function renderIssue(){const avail=db.books.filter(b=>available(b)>0);$("ib").innerHTML=avail.length?avail.map(b=>'<option value="'+b.id+'">'+esc(b.title)+' ('+available(b)+' left)</option>').join(""):'<option value="">No copies available</option>';
+ $("im").innerHTML=db.members.length?db.members.map(m=>'<option value="'+m.id+'">'+esc(m.name)+'</option>').join(""):'<option value="">Add a member first</option>';
+ $("il").innerHTML=table(["Book","Member","Issued","Due","Status",""],openIssues().map(i=>{const f=fineFor(i);return '<tr><td>'+esc(bookOf(i.bookId)?.title||"Deleted book")+'</td><td>'+esc(memOf(i.memberId)?.name||"Removed member")+'</td><td>'+fmt(i.issued)+'</td><td>'+fmt(i.due)+'</td><td>'+(f?'<span class="tag late">Late · ₹'+f+'</span>':'<span class="tag ok">On time</span>')+'</td><td><button class="btn sm" data-ret="'+i.id+'">Return</button></td></tr>'}),"No books are issued at the moment.")}
+function renderAll(){renderDash();renderBooks();renderMembers();renderIssue()}
+function showApp(){$("login").classList.add("hide");$("app").classList.remove("hide");load();renderAll()}
+$("lbtn").onclick=()=>{if($("u").value.trim()==="admin"&&$("p").value==="admin123"){try{sessionStorage.setItem("lms_in","1")}catch(e){}showApp()}else{$("lerr").textContent="Wrong username or password. Try admin / admin123."}};
+$("p").addEventListener("keydown",e=>{if(e.key==="Enter")$("lbtn").click()});
+$("out").onclick=()=>{try{sessionStorage.removeItem("lms_in")}catch(e){}$("app").classList.add("hide");$("login").classList.remove("hide");$("p").value=""};
+$("nav").onclick=e=>{const t=e.target.dataset.t;if(!t)return;document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b===e.target));["dash","books","members","issue"].forEach(id=>$(id).classList.toggle("hide",id!==t));renderAll()};
+$("bs").addEventListener("input",renderBooks);
+$("addBook").onclick=()=>{const title=$("bt").value.trim(),author=$("ba").value.trim(),category=$("bc").value.trim()||"General",copies=parseInt($("bq").value,10);if(!title||!author||!(copies>0))return toast("Enter title, author and at least 1 copy.");db.books.push({id:db.next.book++,title,author,category,copies});save();["bt","ba","bc"].forEach(i=>$(i).value="");$("bq").value=1;renderAll();toast("Book added.")};
+$("addMem").onclick=()=>{const name=$("mn").value.trim(),email=$("me").value.trim(),course=$("mc").value.trim()||"BCA";if(!name||!/^\S+@\S+\.\S+$/.test(email))return toast("Enter a name and a valid email.");if(db.members.some(m=>m.email.toLowerCase()===email.toLowerCase()))return toast("This email is already registered.");db.members.push({id:db.next.member++,name,email,course});save();["mn","me","mc"].forEach(i=>$(i).value="");renderAll();toast("Member added.")};
+$("doIssue").onclick=()=>{const bookId=parseInt($("ib").value,10),memberId=parseInt($("im").value,10),days=parseInt($("id").value,10);if(!bookId||!memberId||!(days>0))return toast("Choose a book, a member and the number of days.");const now=Date.now();db.issues.push({id:db.next.issue++,bookId,memberId,issued:now,due:now+days*DAY,returned:null,fine:0});save();renderAll();toast("Book issued.")};
+document.addEventListener("click",e=>{const d=e.target.dataset;if(d.delbook){const id=+d.delbook;if(issuedCount(id))return toast("Return all copies before deleting this book.");db.books=db.books.filter(b=>b.id!==id);save();renderAll();toast("Book deleted.")}else if(d.delmem){const id=+d.delmem;if(openIssues().some(i=>i.memberId===id))return toast("This member still holds books.");db.members=db.members.filter(m=>m.id!==id);save();renderAll();toast("Member removed.")}else if(d.ret){const i=db.issues.find(x=>x.id===+d.ret);if(!i)return;i.fine=fineFor(i);i.returned=Date.now();save();renderAll();toast(i.fine?"Returned. Fine to collect: ₹"+i.fine:"Returned on time.")}});
+let signedIn=false;try{signedIn=sessionStorage.getItem("lms_in")==="1"}catch(e){}if(signedIn)showApp();
+</script>
+</body>
+</html>
